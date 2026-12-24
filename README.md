@@ -33,8 +33,9 @@ npm ci
 npx wrangler types
 ```
 
-Create the D1 database and copy its returned database ID into the
-`database_id` field in `wrangler.jsonc` (replace the all-zero placeholder):
+For manual deployment, create the D1 database and copy its returned database
+ID into the `database_id` field in `wrangler.jsonc` (replace the all-zero
+placeholder):
 
 ```sh
 npx wrangler d1 create truenas-monitor
@@ -109,14 +110,17 @@ repository's default branch). `.github/workflows/ci.yml` runs typecheck,
 Prettier checks, unit tests, Python syntax validation, and a Wrangler dry run.
 
 `.github/workflows/deploy.yml` runs the same checks before deployment to
-`main` or `master` (or manually through `workflow_dispatch`). It applies remote D1
-migrations **in CI immediately before deploying the Worker**. Create these
+`main` or `master` (or manually through `workflow_dispatch`). It creates the
+`truenas-monitor` D1 database if it does not exist, configures the `DB` binding
+with its UUID for that deployment, then applies remote D1 migrations **in CI
+immediately before deploying the Worker**. Create these
 GitHub settings before enabling automatic deployment:
 
-- Actions secret `CLOUDFLARE_API_TOKEN`, scoped to Workers deploy and D1
-  migrations for this account.
+- Actions secret `CLOUDFLARE_API_TOKEN`, with D1 read/write and Workers deploy
+  permissions for this account.
 - Actions variable `CLOUDFLARE_ACCOUNT_ID`.
-- A real D1 database, with its ID committed in `wrangler.jsonc`.
+- For manual deployments, a real D1 database ID in `wrangler.jsonc`. The
+  deployment workflow provisions and configures the database automatically.
 
 Deploy manually with:
 
@@ -159,6 +163,14 @@ root-readable environment file outside the repository and fill in:
 - `WORKER_SECRET`: the exact value configured as `INGEST_TOKEN`.
 - `TRUENAS_MONITOR_STATE` (optional): writable persistent file for CPU counter
   deltas between runs.
+
+After deploying, set `WORKER_URL` to the Worker URL printed by Wrangler (or the
+custom domain routed to it). Set `INGEST_TOKEN` as a Worker secret and use that
+same value for `WORKER_SECRET` in the protected TrueNAS environment file. Set
+`TRUENAS_URL` and `TRUENAS_API_KEY` to the TrueNAS host and its read-only API
+key; these values are specific to your installation and are not committed.
+Run the push script once from the TrueNAS shell with that environment loaded
+and confirm it prints `TrueNAS snapshot accepted` before scheduling it.
 
 Set permissions so only the TrueNAS service account can read the credentials.
 In **System Settings → Advanced → Cron Jobs**, create a job for the account

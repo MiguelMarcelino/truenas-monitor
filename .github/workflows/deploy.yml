@@ -64,6 +64,8 @@ jobs:
             echo "::error::CLOUDFLARE_ACCOUNT_ID is missing. Add it under repository Actions variables."
             exit 1
           fi
+      - name: Ensure production D1 database
+        run: node scripts/ensure-d1.mjs
       - name: Apply D1 migrations
         run: npm run db:remote
       - name: Deploy Worker
