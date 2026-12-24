@@ -35,6 +35,7 @@ jobs:
           npm run lint
           npm test
           python -m py_compile scripts/nas-push.py
+          python -m unittest discover -s test -p "test_*.py"
           npx wrangler deploy --dry-run
 
   deploy:

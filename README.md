@@ -87,6 +87,7 @@ npm run lint
 npm test
 npm run build
 python -m py_compile scripts/nas-push.py
+python -m unittest discover -s test -p "test_*.py"
 ```
 
 `npm run build` includes `wrangler deploy --dry-run`. To test ingestion, post a

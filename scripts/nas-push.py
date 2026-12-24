@@ -80,12 +80,16 @@ def calculate_cpu_percent(current, previous):
     delta = [right - left for left, right in zip(old, new)]
     if any(value < 0 for value in delta):
         return None
-    total = sum(delta)
+    if current["kind"] == "linux":
+        if len(delta) < 4:
+            return None
+        total = sum(delta[:8])
+        idle = delta[3] + (delta[4] if len(delta) > 4 else 0)
+    else:
+        total = sum(delta)
+        idle = delta[-1]
     if total <= 0:
         return None
-    idle = delta[-1]
-    if current["kind"] == "linux" and len(delta) > 4:
-        idle += delta[4]
     return max(0.0, min(100.0, (total - idle) * 100.0 / total))
 
 
