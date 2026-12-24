@@ -159,6 +159,9 @@ root-readable environment file outside the repository and fill in:
 
 - `TRUENAS_URL`: the TrueNAS base URL, without `/api/v2.0`.
 - `TRUENAS_API_KEY`: a read-only TrueNAS API key.
+- `TRUENAS_CA_CERT` (optional): path to a PEM CA certificate if TrueNAS uses a
+  private/self-signed HTTPS certificate. The agent still verifies the
+  certificate; use a `TRUENAS_URL` hostname covered by that certificate.
 - `WORKER_URL`: the deployed Worker URL or custom domain.
 - `WORKER_SECRET`: the exact value configured as `INGEST_TOKEN`.
 - `TRUENAS_MONITOR_STATE` (optional): writable persistent file for CPU counter

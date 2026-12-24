@@ -4,6 +4,7 @@
 import json
 import os
 import re
+import ssl
 import subprocess
 import time
 import urllib.error
@@ -15,15 +16,21 @@ TIMEOUT_SECONDS = 20
 RETRIES = 3
 
 
-def request_json(url, token, method="GET", body=None):
+def request_json(url, token, method="GET", body=None, context=None):
     data = None if body is None else json.dumps(body).encode("utf-8")
-    headers = {"Authorization": "Bearer " + token, "Accept": "application/json"}
+    headers = {
+        "Authorization": "Bearer " + token,
+        "Accept": "application/json",
+        "User-Agent": "TrueNAS-Monitor/1.0",
+    }
     if data is not None:
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(url, data=data, headers=headers, method=method)
     for attempt in range(RETRIES):
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS) as response:
+            with urllib.request.urlopen(
+                request, timeout=TIMEOUT_SECONDS, context=context
+            ) as response:
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as error:
             if error.code < 500 and error.code != 429:
@@ -221,6 +228,11 @@ def main():
     api_key = os.environ["TRUENAS_API_KEY"]
     worker_url = os.environ["WORKER_URL"].rstrip("/")
     worker_secret = os.environ["WORKER_SECRET"]
+    truenas_ca_cert = os.environ.get("TRUENAS_CA_CERT")
+    truenas_context = None
+    if truenas_ca_cert:
+        truenas_context = ssl.create_default_context()
+        truenas_context.load_verify_locations(cafile=truenas_ca_cert)
     state_path = os.environ.get(
         "TRUENAS_MONITOR_STATE",
         os.path.join(os.path.dirname(os.path.abspath(__file__)), ".state.json"),
@@ -228,11 +240,19 @@ def main():
     api_base = base_url + "/api/v2.0/"
 
     info = request_json(
-        urllib.parse.urljoin(api_base, "system/info"), api_key
+        urllib.parse.urljoin(api_base, "system/info"),
+        api_key,
+        context=truenas_context,
     )
-    pools_response = request_json(urllib.parse.urljoin(api_base, "pool"), api_key)
+    pools_response = request_json(
+        urllib.parse.urljoin(api_base, "pool"),
+        api_key,
+        context=truenas_context,
+    )
     alerts_response = request_json(
-        urllib.parse.urljoin(api_base, "alert/list"), api_key
+        urllib.parse.urljoin(api_base, "alert/list"),
+        api_key,
+        context=truenas_context,
     )
     if not isinstance(info, dict):
         raise ValueError("TrueNAS system info response must be an object")
