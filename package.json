@@ -1,0 +1,25 @@
+{
+  "name": "truenas-monitor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit",
+    "lint": "prettier --check \"backend/**/*.ts\" \"frontend/**/*.ts\" \"test/**/*.ts\" package.json tsconfig.json wrangler.jsonc \".github/workflows/*.yml\"",
+    "test": "vitest run",
+    "build": "npm run typecheck && wrangler deploy --dry-run",
+    "db:local": "wrangler d1 migrations apply truenas-monitor --local",
+    "db:remote": "wrangler d1 migrations apply truenas-monitor --remote",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^4.10.0",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.4",
+    "wrangler": "^4.54.0"
+  }
+}

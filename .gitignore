@@ -1,0 +1,8 @@
+node_modules/
+.wrangler/
+.dev.vars
+dist/
+*.local
+__pycache__/
+*.pyc
+.DS_Store
