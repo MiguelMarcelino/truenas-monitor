@@ -135,22 +135,29 @@ dry-run build and never needs Cloudflare credentials.
 
 ## Configure Cloudflare Access
 
-Protect the Worker hostname (or custom domain) with a Cloudflare Access
-self-hosted application:
+For Access, use a custom domain on a zone in your Cloudflare account:
 
-1. Add an **Allow** policy for the people or identity groups permitted to view
-   the dashboard. This protects `/`, `/api/status`, and `/api/metrics`.
-2. Add a **Bypass** policy scoped specifically to the path `/api/ingest` so the
-   TrueNAS host can reach the ingest endpoint without an Access browser login.
-   Keep this narrow policy ahead of any broader Access policy as appropriate for
-   your application configuration.
-3. Keep `INGEST_TOKEN` set on the Worker. Access bypass is not authentication:
+1. In **Workers & Pages → truenas-monitor → Settings → Domains & Routes**, add
+   a **Custom Domain** and wait until it is active. Set TrueNAS `WORKER_URL` to
+   `https://<that-custom-domain>`.
+2. In **Zero Trust → Access → Applications**, create or edit a self-hosted
+   application for that exact hostname. Add an **Allow** policy for the people
+   or identity groups permitted to view the dashboard. This protects `/`,
+   `/api/status`, and `/api/metrics`.
+3. In the application's **Destinations → Public path overrides**, add exactly
+   `/api/ingest`, then apply the path and save the application. This path skips
+   Access authentication and policies; do not use a wildcard.
+4. Keep `INGEST_TOKEN` set as a Worker secret and use the exact same value as
+   `WORKER_SECRET` on TrueNAS. The public path override is not authentication:
    ingestion still requires `Authorization: Bearer <INGEST_TOKEN>`.
-4. Leave `/health` public for lightweight uptime checks, or protect it too if
-   your deployment requires that.
 
-The push agent does not implement Cloudflare Access service tokens. Its access
-to `/api/ingest` relies on the bypass policy plus the Worker bearer token.
+The hostname in the Access application and TrueNAS `WORKER_URL` must match.
+If you do not want the dashboard reachable through the separate `workers.dev`
+hostname, disable that hostname under **Domains & Routes** after the custom
+domain is working, or protect it equivalently.
+
+The push agent does not implement Cloudflare Access service tokens. It uses
+the public path override for `/api/ingest` plus the Worker bearer token.
 
 ## Install the TrueNAS push agent
 
@@ -185,6 +192,20 @@ Python executable:
 ```sh
 sh -c 'set -a; . /mnt/tank/apps/truenas-monitor/monitor.env; set +a; exec /usr/bin/python3 /mnt/tank/apps/truenas-monitor/nas-push.py'
 ```
+
+In the Cron Job schedule, switch from the hourly preset to **Custom** (or
+**Advanced**) and use the equivalent of `*/5 * * * *`:
+
+| Field | Value |
+| --- | --- |
+| Minute | `*/5` |
+| Hour | `*` |
+| Day of month | `*` |
+| Month | `*` |
+| Day of week | `*` |
+
+This runs the push agent every five minutes. If TrueNAS only offers schedule
+presets, select the custom schedule option rather than the hourly preset.
 
 The script uses only the Python standard library, makes requests with a
 20-second timeout, retries transient network/server failures three times, and
