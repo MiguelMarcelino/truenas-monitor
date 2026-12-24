@@ -103,10 +103,10 @@ Then open `http://localhost:8787/`, or inspect `/api/status` and
 
 ## Deploy and GitHub workflow
 
-Use feature branches and open pull requests into `main`. CI also recognizes
-`master` for compatibility with the reference repository. `.github/workflows/ci.yml`
-runs typecheck, Prettier checks, unit tests, Python syntax validation, and a
-Wrangler dry run for pushes and pull requests.
+Use feature branches and open pull requests into `main`. CI runs on pushes to
+all branches and on pull requests into `main` or `master` (the reference
+repository's default branch). `.github/workflows/ci.yml` runs typecheck,
+Prettier checks, unit tests, Python syntax validation, and a Wrangler dry run.
 
 `.github/workflows/deploy.yml` runs the same checks before deployment to
 `main` or `master` (or manually through `workflow_dispatch`). It applies remote D1
